@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.2.0
+
+- Template injection is now confirmed inside two unique boundary markers and verified with a
+  second independent arithmetic expression, eliminating coincidental-number false positives
+  and reflected-expression false negatives.
+- Confidence is graded: two confirmed expressions report high, a single one reports medium.
+- Command injection time payloads are separated by operating system and labelled, and the
+  Linux-hanging `ping -n` payload is only used in the Windows set.
+- Blind command injection confirms with a doubled-delay scaling check, rejecting constant
+  slow endpoints and timed-out hangs.
+- Added `${IFS}` and Windows single-ampersand command separators.
+- Template engine fingerprinting distinguishes Nunjucks, FreeMarker and Mako from the
+  engines that share the `49` result.
+
 ## 0.1.0
 
 Initial release.

@@ -9,8 +9,10 @@ and fingerprints the template engine behind a confirmed injection.
 
 - **Template injection** detection using distinctive random arithmetic in ten template
   syntaxes (`{{ }}`, `${ }`, `${{ }}`, `#{ }`, `<%= %>`, `{ }`, `*{ }`, `@( )`, `~{ }` and
-  Velocity `#set`). A finding requires the evaluated product to appear while the verbatim
-  expression does not, which rules out plain reflection.
+  Velocity `#set`). The expression is injected between two unique boundary markers and a
+  finding requires the evaluated product to appear in that region while the verbatim
+  expression does not; a second independent expression then confirms it, which rules out
+  coincidental numbers and plain reflection.
 - **Template engine fingerprinting** for Jinja2, Twig, Ruby ERB, Velocity, FreeMarker,
   Smarty and Razor, using arithmetic that each engine evaluates differently.
 - **Command injection** detection by output reflection across `;`, `|`, `||`, `&&`, `&`,

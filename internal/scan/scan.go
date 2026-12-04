@@ -122,25 +122,41 @@ func probe(client *httpx.Client, options Options, item unit) (Finding, bool) {
 }
 
 func template(client *httpx.Client, options Options, item unit) (Finding, bool) {
-	for _, candidate := range payload.Templates() {
-		response, err := send(client, options, item, candidate.Expression)
+	for _, syntax := range payload.Syntaxes() {
+		first := payload.Compute()
+		prefix := payload.Marker()
+		suffix := payload.Marker()
+		probe := prefix + payload.Wrap(syntax, first.Literal) + suffix
+		response, err := send(client, options, item, probe)
 		if err != nil {
 			continue
 		}
-		if detect.Evaluated(response.Body, candidate.Expression, candidate.Product) {
-			name := engine.Identify(func(value string) (string, error) {
-				reply, sendErr := send(client, options, item, value)
-				if sendErr != nil {
-					return "", sendErr
-				}
-				return reply.Body, nil
-			})
-			return Finding{
-				URL: item.url, Method: options.Method, Param: item.param.name, Where: item.param.where,
-				Class: "template injection", Engine: name, Payload: candidate.Expression,
-				Detail: "arithmetic expression evaluated to " + candidate.Product, Confidence: "high",
-			}, true
+		if !detect.Evaluated(response.Body, prefix, suffix, first.Literal, first.Product) {
+			continue
 		}
+
+		confidence := "medium"
+		second := payload.Compute()
+		prefix2 := payload.Marker()
+		suffix2 := payload.Marker()
+		confirm := prefix2 + payload.Wrap(syntax, second.Literal) + suffix2
+		if reply, confirmErr := send(client, options, item, confirm); confirmErr == nil &&
+			detect.Evaluated(reply.Body, prefix2, suffix2, second.Literal, second.Product) {
+			confidence = "high"
+		}
+
+		name := engine.Identify(func(value string) (string, error) {
+			reply, sendErr := send(client, options, item, value)
+			if sendErr != nil {
+				return "", sendErr
+			}
+			return reply.Body, nil
+		})
+		return Finding{
+			URL: item.url, Method: options.Method, Param: item.param.name, Where: item.param.where,
+			Class: "template injection", Engine: name, Payload: payload.Wrap(syntax, first.Literal),
+			Detail: "two independent arithmetic expressions evaluated inside the marked region", Confidence: confidence,
+		}, true
 	}
 	return Finding{}, false
 }
@@ -161,23 +177,33 @@ func command(client *httpx.Client, options Options, item unit, baseline time.Dur
 		}
 	}
 
-	threshold := time.Duration(options.DelaySeconds) * time.Second * 4 / 5
+	seconds := options.DelaySeconds
+	threshold := time.Duration(seconds) * time.Second * 4 / 5
+	doubleThreshold := time.Duration(seconds*2) * time.Second * 4 / 5
 	if baseline >= threshold {
 		return Finding{}, false
 	}
-	for _, candidate := range payload.Times(options.DelaySeconds) {
-		first, err := send(client, options, item, item.param.value+candidate)
+	base := payload.Times(seconds)
+	doubles := payload.Times(seconds * 2)
+	for index, candidate := range base {
+		first, err := send(client, options, item, item.param.value+candidate.Payload)
 		if err != nil || first.Elapsed < threshold {
 			continue
 		}
-		second, err := send(client, options, item, item.param.value+candidate)
+		second, err := send(client, options, item, item.param.value+candidate.Payload)
 		if err != nil || second.Elapsed < threshold {
 			continue
 		}
+		if index < len(doubles) {
+			scaled, scaleErr := send(client, options, item, item.param.value+doubles[index].Payload)
+			if scaleErr != nil || scaled.Elapsed < doubleThreshold {
+				continue
+			}
+		}
 		return Finding{
 			URL: item.url, Method: options.Method, Param: item.param.name, Where: item.param.where,
-			Class: "command injection", Payload: item.param.value + candidate,
-			Detail: "injected delay reproduced a response time at or above the threshold twice", Confidence: "high",
+			Class: "command injection", Engine: candidate.System, Payload: item.param.value + candidate.Payload,
+			Detail: "injected delay reproduced above the threshold and scaled with a doubled delay", Confidence: "high",
 		}, true
 	}
 	return Finding{}, false
