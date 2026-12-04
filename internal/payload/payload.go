@@ -56,6 +56,22 @@ func Wrap(syntax, expression string) string {
 	return replace(syntax, "EXPR", expression)
 }
 
+func Breakouts() []string {
+	return []string{
+		"}}",
+		"%}",
+		"\"}}",
+		"'}}",
+		"*/",
+		"%>",
+		"-->",
+		"\"",
+		"'",
+		"${}",
+		"}",
+	}
+}
+
 func replace(template, token, value string) string {
 	out := make([]byte, 0, len(template)+len(value))
 	for index := 0; index < len(template); {

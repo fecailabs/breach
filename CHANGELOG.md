@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.0
+
+- Template injection now attempts break-out sequences (closing an enclosing expression,
+  tag, comment or string) when a bare expression does not evaluate, finding sinks that sit
+  inside an existing template construct.
+- Injection points extended beyond query and form parameters to JSON request bodies (every
+  string leaf), common request headers (User-Agent, Referer, X-Forwarded-For/Host) and
+  cookie values.
+
 ## 0.2.0
 
 - Template injection is now confirmed inside two unique boundary markers and verified with a

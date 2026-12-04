@@ -19,7 +19,11 @@ and fingerprints the template engine behind a confirmed injection.
   newline, `$( )` and backtick separators.
 - **Blind command injection** detection by injected delay, requiring the slow response to
   reproduce to suppress network-jitter false positives.
-- Query-string and `application/x-www-form-urlencoded` body parameters.
+- Injection across query-string and `application/x-www-form-urlencoded` parameters, JSON
+  request-body string leaves, common request headers and cookie values.
+- Template-injection break-out: when a bare expression does not evaluate, it retries after
+  closing an enclosing expression, tag, comment or string, catching sinks nested inside an
+  existing template construct.
 - Selectable techniques, repeatable headers, cookies, method override, proxy, insecure
   TLS, concurrency and per-worker delay.
 - Human-readable and JSON output.
